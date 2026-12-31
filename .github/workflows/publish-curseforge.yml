@@ -84,9 +84,16 @@ jobs:
         with:
           java-version: 25
           distribution: temurin
-      # Three workers can need more than the 16 GB of memory this machine has.
+      # Three workers can need more than the 16 GB of memory this machine has. The first build downloads a lot, and Forge's
+      # tools give up at the first download that times out, so a failed build goes on from where it stopped, twice at most.
       - name: Build every jar
-        run: ./gradlew collectJars --max-workers=2 --console=plain
+        run: |
+          for attempt in 1 2 3; do
+            ./gradlew collectJars --max-workers=2 --console=plain && exit 0
+            echo "::warning::Build attempt $attempt failed."
+            sleep 15
+          done
+          exit 1
       - name: Keep the jars
         uses: actions/upload-artifact@v7
         with:
