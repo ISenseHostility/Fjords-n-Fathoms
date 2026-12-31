@@ -7,6 +7,7 @@
 What to upload comes from the environment variables that the workflow sets:
 
     CURSEFORGE_TOKEN          API token of the CurseForge account
+    CURSEFORGE_PROJECT_ID     the project's number, if gradle.properties doesn't have it
     MINECRAFT                 a Minecraft version, or "all"
     FABRIC, FORGE, NEOFORGE   "true" or "false"
     RELEASE_TYPE              release, beta or alpha
@@ -135,14 +136,15 @@ def main(action):
     notes, targets = changelog(version), picked_targets()
 
     # A dry run goes on without the token or the project ID, and says that they are missing.
-    token, project = os.environ.get("CURSEFORGE_TOKEN", "").strip(), mod.get("curseforge_project_id", "")
+    token = os.environ.get("CURSEFORGE_TOKEN", "").strip()
+    project = mod.get("curseforge_project_id", "") or os.environ.get("CURSEFORGE_PROJECT_ID", "").strip()
     missing = []
     if not token:
         missing.append("The secret CURSEFORGE_TOKEN is missing. Add it on GitHub under Settings > Secrets and "
                        "variables > Actions.")
     if not project.isdigit():
-        missing.append("curseforge_project_id in gradle.properties is missing. It's the Project ID on the mod's "
-                       "CurseForge page.")
+        missing.append("The project ID is missing. It's the Project ID on the mod's CurseForge page, a number. Put it in "
+                       "curseforge_project_id in gradle.properties or in the repository variable CURSEFORGE_PROJECT_ID.")
     if missing and not dry_run:
         raise Problem(" ".join(missing))
     for line in missing:

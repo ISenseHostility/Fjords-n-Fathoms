@@ -2,7 +2,8 @@ name: publish-curseforge
 # Builds every jar and uploads the ones you pick to CurseForge. It only runs when someone starts it by hand:
 # Actions > publish-curseforge > Run workflow.
 #
-# Needs the repository secret CURSEFORGE_TOKEN and curseforge_project_id in gradle.properties.
+# Needs the repository secret CURSEFORGE_TOKEN, and the project ID: either curseforge_project_id in gradle.properties or
+# the repository variable CURSEFORGE_PROJECT_ID.
 on:
   workflow_dispatch:
     inputs:
@@ -60,6 +61,7 @@ env:
   NEOFORGE: ${{ inputs.neoforge }}
   RELEASE_TYPE: ${{ inputs.release_type }}
   DRY_RUN: ${{ inputs.dry_run }}
+  CURSEFORGE_PROJECT_ID: ${{ vars.CURSEFORGE_PROJECT_ID || secrets.CURSEFORGE_PROJECT_ID }}
 
 jobs:
   build:

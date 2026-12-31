@@ -228,7 +228,7 @@ The [`publish-curseforge`](.github/workflows/publish-curseforge.yml) workflow bu
 Set it up once:
 
 1. Create an API token on CurseForge, under [API tokens](https://authors.curseforge.com/#/settings/api-tokens), and add it on GitHub as the repository secret `CURSEFORGE_TOKEN` (Settings > Secrets and variables > Actions).
-2. Create the project on [authors.curseforge.com](https://authors.curseforge.com/), with [`curseforge.html`](curseforge.html) as its description, and put its project ID in `curseforge_project_id` in `gradle.properties`.
+2. Create the project on [authors.curseforge.com](https://authors.curseforge.com/), with [`curseforge.html`](curseforge.html) as its description, and put its project ID in `curseforge_project_id` in `gradle.properties`, or add it on GitHub as the repository variable `CURSEFORGE_PROJECT_ID`.
 
 Then, for every release:
 
