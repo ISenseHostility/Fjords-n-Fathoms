@@ -4,7 +4,12 @@ if (minecraft_version == '1.20.1') {
     apply plugin: 'net.neoforged.moddev.legacyforge'
 
     legacyForge {
-        version = "${minecraft_version}-${forge_version}"
+        enable {
+            forgeVersion = "${minecraft_version}-${forge_version}"
+            // The plugin skips this where CI is set, as on GitHub. Then Minecraft's parameters are all called "o", and Java
+            // can't compile our anonymous subclasses of its classes.
+            disableRecompilation = false
+        }
         runs {
             client { client() }
             server { server(); programArgument '--nogui' }
