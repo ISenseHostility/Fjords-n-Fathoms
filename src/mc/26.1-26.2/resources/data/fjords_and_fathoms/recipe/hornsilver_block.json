@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "###",
+    "###",
+    "###"
+  ],
+  "key": {
+    "#": "fjords_and_fathoms:hornsilver_ingot"
+  },
+  "result": {
+    "id": "fjords_and_fathoms:hornsilver_block",
+    "count": 1
+  }
+}

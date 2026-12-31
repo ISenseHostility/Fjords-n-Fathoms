@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "fjords_and_fathoms:item/fathomite_chestplate"
+  }
+}

@@ -1,0 +1,84 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Fjords &amp; Fathoms: banner</title>
+<link rel="stylesheet" href="lib/base.css">
+<script src="lib/pixel.js"></script>
+<style>
+  #art { width: 1600px; height: 720px; }
+  .title { position: absolute; left: 0; width: 1600px; top: 4px; text-align: center; }
+  .wordmark { font-size: 186px; --o: 8px; }
+  .tagline {
+    position: absolute; left: 0; width: 1600px; top: 184px; text-align: center;
+    font: 500 34px/1.3 'Pixelify Sans', sans-serif;
+    color: var(--foam);
+    text-shadow: 0 4px 0 var(--ink), 4px 0 0 var(--ink), -4px 0 0 var(--ink), 0 -4px 0 var(--ink), 4px 4px 0 var(--ink), -4px 4px 0 var(--ink);
+  }
+  .tagline b { color: var(--lamp); font-weight: 500; }
+  .chips { position: absolute; left: 0; width: 1600px; bottom: 26px; display: flex; gap: 16px; justify-content: center; }
+  .chip { font-size: 22px; }
+  .chip.lts { color: var(--ink); background: var(--lamp); box-shadow: inset 0 4px 0 var(--lamp-light), 0 4px 0 var(--ink); }
+</style>
+</head>
+<body>
+<div id="art">
+  <div class="layer">
+    <div class="title"><div class="wordmark">
+      <span class="back">Fjords &amp; Fathoms</span>
+      <span class="front"><i class="snow">Fjords</i> <i class="paper">&amp;</i> <i class="deep">Fathoms</i></span>
+    </div></div>
+    <div class="tagline">Beyond the fog lies a sea that is on no map.<br><b>Good thing yours draws itself!</b></div>
+    <div class="chips"><span class="chip">Fabric</span><span class="chip">Forge</span><span class="chip">NeoForge</span><span class="chip lts">LTS</span></div>
+  </div>
+</div>
+<script>
+  const { C, vGradient, glow, draw, S, frame, plume, peak, spruce, sea, waves, seabed, kelp, lanternweed, hall, bubbles, shoal, fogBank, gulls, sway, flicker, show } = PX;
+  const W = 200, H = 90, SCALE = 8, LEVEL = 52;
+  show(W, H, SCALE, (c) => {
+    // A cold morning: blue overhead, and the first light on the horizon.
+    vGradient(c, 0, 0, W, LEVEL + 1, [C.r2, C.r3, C.r4, C.r5, C.r6, C.r7, C.dawn]);
+    const inside = frame(c, W, H, 4, C.ink, null);
+    const inner = (x, y) => inside(x, y) && x > 0 && y > 0 && x < W - 1 && y < H - 1;
+    const sky = (x, y) => inner(x, y) && y < LEVEL;
+    glow(c, 112, LEVEL + 2, 34, [C.r6, C.r7, C.r8, C.dawn, '#fff0cf'], sky, 0.55);
+
+    // Islands far away, and the fog bank that the ship has come through.
+    peak(c, 60, LEVEL, 13, 13, 8, sky, { far: 0.62, air: '#9fc6c8', step: 0 });
+    peak(c, 73, LEVEL, 8, 10, 3, sky, { far: 0.68, air: '#a9ccca', step: 0 });
+    peak(c, 150, LEVEL, 15, 12, 21, sky, { far: 0.6, air: '#9fc6c8', step: 0 });
+    peak(c, 139, LEVEL, 8, 8, 4, sky, { far: 0.68, air: '#a9ccca', step: 0 });
+    fogBank(c, 78, 128, LEVEL + 1, 7, 5, sky);
+
+    // The fjord on the left, and a lone horn on the right.
+    peak(c, 33, LEVEL + 1, 30, 17, 31, inner, { far: 0.24, air: '#6a97a3', step: 3 });
+    const left = peak(c, 13, LEVEL + 2, 43, 22, 17, inner, { step: 4, horn: 0.55 });
+    const low = peak(c, 45, LEVEL + 2, 10, 9, 6, inner, { step: 3, snow: 0, horn: 0.2 });
+    peak(c, 166, LEVEL + 1, 24, 13, 14, inner, { far: 0.24, air: '#6a97a3', step: 3 });
+    peak(c, 184, LEVEL + 2, 41, 17, 44, inner, { step: 4, horn: 0.62 });
+    [[43, low, 7], [47, low, 6], [50, low, 5], [28, left, 6], [31, left, 5]].forEach(([x, ground, n]) => spruce(c, x, ground(x), n, inner));
+
+    // Smoke over the skerry: somebody has been here.
+    const skerry = peak(c, 158, LEVEL + 2, 8, 11, 5, inner, { step: 3, snow: 0, horn: 0.1 }), camp = Math.max(...[-3, 0, 3].map((i) => skerry(157 + i)));
+    plume(c, 157, camp - 8, 153, 24, 1.4, 3.4, 12, (x, y) => sky(x, y) && y > 22, ['#5c7480', '#8ba0a8', '#bccacd', '#e3ebea']);
+    glow(c, 157.5, camp - 5, 8 + 0.8 * flicker(), ['#a58a58', '#cf9f50', '#f0b95a'], (x, y) => sky(x, y) && y < skerry(x));
+    draw(c, S.signal(), 153, camp - 7);
+
+    // The sea, all the way down.
+    sea(c, 1, W - 1, LEVEL, H, inner);
+    const floor = seabed(c, [[0, 50], [46, 52], [54, 57], [57, 66], [66, 75], [90, 77], [126, 79], [139, 76], [146, 66], [149, 55], [166, 51], [199, 50]], LEVEL, H, 5, inner);
+    shoal(c, 60, 146, 66, 9, (x, y) => inner(x, y) && y > LEVEL + 3 && y < floor(x) - 1, 5, 0.5);
+    [[50, 4], [53, 7], [55, 9], [57, 6], [150, 6], [152, 4], [147, 8]].forEach(([x, n]) => kelp(c, x, floor(x), n, (a, b) => inner(a, b) && b > LEVEL + 1));
+    hall(c, 79, floor(79) + 1, (x, y) => inner(x, y) && y > LEVEL + 5);
+    bubbles(c, 128, floor(128), LEVEL, 4, inner);
+    [[64, 3], [96, 4], [103, 3], [137, 4], [143, 3]].forEach(([x, n]) => lanternweed(c, x, floor(x), (a, b) => inner(a, b) && b > LEVEL + 3, n));
+
+    waves(c, 1, W - 1, LEVEL, (x, y) => inner(x, y) && (x > 52 && x < 150), 18);
+    draw(c, S.ship(), 91, LEVEL - 15 + Math.round(0.7 * sway()));
+    waves(c, 90, 118, LEVEL + 2, inner, 18);
+    gulls(c, [[58, 37], [64, 34], [70, 38]], sky);
+    frame(c, W, H, 4, C.ink, null);
+  }, 48);
+</script>
+</body>
+</html>

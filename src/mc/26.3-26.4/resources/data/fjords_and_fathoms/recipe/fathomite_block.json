@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "###",
+    "###",
+    "###"
+  ],
+  "key": {
+    "#": "fjords_and_fathoms:fathomite"
+  },
+  "result": {
+    "id": "fjords_and_fathoms:fathomite_block",
+    "count": 1
+  }
+}

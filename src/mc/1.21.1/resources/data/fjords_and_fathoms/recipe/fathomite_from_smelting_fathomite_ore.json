@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:smelting",
+  "category": "misc",
+  "ingredient": {
+    "item": "fjords_and_fathoms:fathomite_ore"
+  },
+  "result": {
+    "id": "fjords_and_fathoms:fathomite"
+  },
+  "experience": 1.0,
+  "cookingtime": 200
+}

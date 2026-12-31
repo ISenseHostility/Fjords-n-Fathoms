@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "${mod_id}",
+  "version": "${mod_version}",
+  "name": "${mod_name}",
+  "description": "${mod_description}",
+  "authors": ["${mod_author}"],
+  "license": "${mod_license}",
+  "icon": "assets/fjords_and_fathoms/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["com.fjordsandfathoms.fabric.FjordsFabric"],
+    "client": ["com.fjordsandfathoms.fabric.FjordsFabricClient"]
+  },
+  "mixins": ["fjords_and_fathoms.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.15.0",
+    "fabric-api": "*",
+    "minecraft": "${minecraft_range}",
+    "java": ">=${java_version}"
+  }
+}

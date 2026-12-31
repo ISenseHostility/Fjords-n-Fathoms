@@ -1,0 +1,27 @@
+{
+  "parent": "fjords_and_fathoms:maelstrom",
+  "display": {
+    "icon": {
+      "id": "fjords_and_fathoms:fathomite"
+    },
+    "title": {
+      "translate": "advancement.fjords_and_fathoms.fathomite"
+    },
+    "description": {
+      "translate": "advancement.fjords_and_fathoms.fathomite.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "fjords_and_fathoms:fathomite"
+          }
+        ]
+      }
+    }
+  }
+}

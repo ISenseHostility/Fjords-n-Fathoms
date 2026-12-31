@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": "fjords_and_fathoms:fjordstone",
+  "result": {
+    "id": "fjords_and_fathoms:fjordstone_brick_wall",
+    "count": 1
+  }
+}

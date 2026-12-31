@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/wall_inventory",
+  "textures": {
+    "wall": "fjords_and_fathoms:block/fjordstone_bricks"
+  }
+}

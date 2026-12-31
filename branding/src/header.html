@@ -1,0 +1,86 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Fjords &amp; Fathoms: section header</title>
+<link rel="stylesheet" href="lib/base.css">
+<script src="lib/pixel.js"></script>
+<style>
+  #art { width: 1600px; height: 160px; }
+  .title { position: absolute; left: 200px; top: 26px; }
+  .wordmark { font-size: 100px; --o: 6px; }
+</style>
+</head>
+<body>
+<div id="art">
+  <div class="layer">
+    <div class="title wordmark">
+      <span class="back"></span>
+      <span class="front"><i class="snow"></i></span>
+    </div>
+  </div>
+</div>
+<script>
+  const { C, px, vGradient, glow, draw, compose, S, frame, peak, spruce, sea, waves, gulls, textures, sway, loop, flicker, glint, show, param } = PX;
+  const W = 200, H = 20, SCALE = 8, LEVEL = 15;
+  const title = param('title', 'Section');
+  document.querySelector('.back').textContent = title;
+  document.querySelector('.front i').textContent = title;
+
+  Promise.all([document.fonts.ready, textures(['item/antique_map'])]).then(([, tex]) => show(W, H, SCALE, (c) => {
+    vGradient(c, 0, 0, W, H, [C.r3, C.r3, C.r4]);
+    const inside = frame(c, W, H, 3, C.ink, null);
+    const inner = (x, y) => inside(x, y) && x > 0 && y > 1 && x < W - 1 && y < H - 2;
+
+    // A ship on its way to the islands at the end of the line. They stand a little different under every title.
+    const titleEnd = Math.ceil((200 + document.querySelector('.title').offsetWidth) / SCALE) + 4, sky = (x, y) => inner(x, y) && y < LEVEL + 1 && x > titleEnd;
+    glow(c, 172, LEVEL + 1, 26, [C.r4, C.r5, C.r6, C.r7], sky, 0.6);
+    const seed = title.length * 7;
+    peak(c, 160, LEVEL + 1, 6, 9, seed + 3, sky, { far: 0.5, air: C.r5, step: 0 });
+    peak(c, 191, LEVEL + 1, 9, 10, seed + 5, sky, { far: 0.35, air: C.r5, step: 0 });
+    const top = peak(c, 176, LEVEL + 2, 14, 13, seed + 1, (x, y) => inner(x, y) && y < LEVEL + 2, { step: 3, horn: 0.5, snow: 0.58 });
+    [167, 186].forEach((x) => spruce(c, x, top(x), 4, inner));
+    sea(c, titleEnd + 2, W - 1, LEVEL + 1, H - 1, inner, ['#3f979c', '#1f6376', '#133b50']);
+    for (let x = titleEnd + 2; x < W; x++) for (let y = LEVEL; y < H; y++) if (x - titleEnd - 2 < (y - LEVEL + 1) * 1.5 + (y % 2)) px(c, x, y, y < H - 2 ? C.r4 : C.r3);
+    waves(c, titleEnd + 5, W - 1, LEVEL + 1, inner, 18);
+    if (titleEnd < 138) draw(c, S.boat(), 145, LEVEL - 6 + Math.round(0.7 * sway()));
+    if (titleEnd < 132) gulls(c, [[136, 6]], inner);
+    // Bevel: light from above on the top edge, shadow at the bottom.
+    for (let x = 2; x < W - 2; x++) { px(c, x, 1, C.r6); px(c, x, H - 2, C.r0); }
+
+    // Icon on the left. Every one of them moves a little.
+    const bob = Math.round(0.8 * sway());
+    const icons = {
+      peaks: () => glint(S.peaks()),
+      compass: () => S.compass(15, 0.5 * sway() + 0.25 * Math.sin(4 * Math.PI * loop())),
+      map: () => glint(tex['item/antique_map']),
+      signal: () => {
+        // Puffs of smoke, one after the other
+        const puff = (from) => { const t = loop(1, from); return [{ w: 2, h: 2, data: [[C.a8, C.a7], [C.a7, t > 0.6 ? null : C.a6]] }, 6 + Math.round(3 * t * t), Math.round(5 - 7 * t)]; };
+        return compose(13, 15, [puff(0.1), puff(0.45), puff(0.8), [S.signal(), 2, 6]]);
+      },
+      pickaxe: () => glint(S.pickaxe(loop() < 0.5 ? [C.white, C.a7, C.a5] : ['#d8fff4', C.glow, C.glowDark]), loop(2)),
+      gem: () => glint(S.gem(['#bff6f0', '#58d5d3', '#2a9aa5', C.white])),
+      table: () => glint(S.craftingTable()),
+      painting: () => glint(S.painting()),
+      calendar: () => S.calendar(loop() < 0.25 ? 14 : Math.floor((loop() - 0.4) * 24)),
+      puzzle: () => S.puzzle(),
+      question: () => S.question(),
+      hammer: () => S.hammer(),
+      bubble: () => S.bubble([3, 0, 1, 2][Math.floor(loop() * 4)]),
+      arrow: () => {
+        const a = S.arrow(), t = S.tray();
+        return compose(t.w, a.h + t.h - 2, [[t, 0, a.h - 2], [a, 1, bob]]);
+      },
+    };
+    const name = param('icon', 'peaks'), spr = icons[name]();
+    const hop = { question: bob, hammer: sway(2) > 0.6 ? 1 : 0 }[name] || 0;
+    const slot = { x: 3, y: 1, w: 18, h: 18 };
+    glow(c, slot.x + slot.w / 2, slot.y + slot.h / 2, 11, [C.r4, C.r5], inner);
+    draw(c, spr, slot.x + Math.floor((slot.w - spr.w) / 2) + (name === 'puzzle' ? Math.max(0, bob) : 0), slot.y + Math.floor((slot.h - spr.h) / 2) + hop);
+
+    frame(c, W, H, 3, C.ink, null);
+  }, 24)).catch((e) => console.error(e.message));
+</script>
+</body>
+</html>

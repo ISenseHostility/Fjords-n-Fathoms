@@ -1,0 +1,13 @@
+apply plugin: 'net.neoforged.moddev'
+
+neoForge {
+    version = neoforge_version
+    runs {
+        client { client() }
+        server { server(); programArgument '--nogui' }
+        configureEach { gameDirectory = rootProject.file("run/${project.name}") }
+    }
+    mods {
+        "${mod_id}" { sourceSet sourceSets.main }
+    }
+}

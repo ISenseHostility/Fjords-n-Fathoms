@@ -1,0 +1,112 @@
+name: publish-curseforge
+# Builds every jar and uploads the ones you pick to CurseForge. It only runs when someone starts it by hand:
+# Actions > publish-curseforge > Run workflow.
+#
+# Needs the repository secret CURSEFORGE_TOKEN and curseforge_project_id in gradle.properties.
+on:
+  workflow_dispatch:
+    inputs:
+      minecraft:
+        description: 'Minecraft version'
+        required: true
+        type: choice
+        default: all
+        options:
+          - all
+          - 1.20.1
+          - 1.21.1
+          - 26.1.2
+          - '26.2'
+          - '26.3'
+          - 26.4.1
+      fabric:
+        description: 'Fabric'
+        type: boolean
+        default: true
+      forge:
+        description: 'Forge'
+        type: boolean
+        default: true
+      neoforge:
+        description: 'NeoForge'
+        type: boolean
+        default: true
+      release_type:
+        description: 'Release type'
+        required: true
+        type: choice
+        default: release
+        options:
+          - release
+          - beta
+          - alpha
+      dry_run:
+        description: 'Dry run: build and check everything, but upload nothing'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+# Two runs at once could upload the same file twice.
+concurrency:
+  group: publish-curseforge
+  cancel-in-progress: false
+
+env:
+  MINECRAFT: ${{ inputs.minecraft }}
+  FABRIC: ${{ inputs.fabric }}
+  FORGE: ${{ inputs.forge }}
+  NEOFORGE: ${{ inputs.neoforge }}
+  RELEASE_TYPE: ${{ inputs.release_type }}
+  DRY_RUN: ${{ inputs.dry_run }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      # A missing token or project ID should show up now, not after the build.
+      - name: Check the settings
+        run: python3 tools/publish_curseforge.py check
+        env:
+          CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
+      - name: Validate gradle wrapper
+        uses: gradle/actions/wrapper-validation@v6
+      - name: Setup JDK
+        uses: actions/setup-java@v6
+        with:
+          java-version: 25
+          distribution: temurin
+      # Three workers can need more than the 16 GB of memory this machine has.
+      - name: Build every jar
+        run: ./gradlew collectJars --max-workers=2 --console=plain
+      - name: Keep the jars
+        uses: actions/upload-artifact@v7
+        with:
+          name: jars
+          path: build/jars/*.jar
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Get the jars
+        uses: actions/download-artifact@v8
+        with:
+          name: jars
+          path: build/jars
+      - name: Upload to CurseForge
+        run: python3 tools/publish_curseforge.py upload
+        env:
+          CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}

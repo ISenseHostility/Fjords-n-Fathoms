@@ -1,0 +1,76 @@
+plugins {
+    id 'net.fabricmc.fabric-loom' version '1.20.2' apply false
+    id 'net.fabricmc.fabric-loom-remap' version '1.20.2' apply false
+    id 'net.neoforged.moddev' version '2.0.152' apply false
+    id 'net.neoforged.moddev.legacyforge' version '2.0.152' apply false
+    id 'net.minecraftforge.gradle' version '7.0.42' apply false
+}
+
+subprojects {
+    apply plugin: 'java'
+
+    version = "${mod_version}+mc${minecraft_version}"
+    group = mod_group
+    base.archivesName = "${mod_id}-${loader}"
+
+    java.toolchain.languageVersion = JavaLanguageVersion.of(java_version as int)
+
+    // Each target stacks a few source folders: shared code first, then the parts that
+    // belong to its Minecraft version, its loader, and that loader on that version.
+    def layers = ['shared'] + source_layers.split(',').collect { it.trim() }.findAll { it }
+    layers.each { if (!rootProject.file("src/$it").exists()) throw new GradleException("No source layer src/$it for $project.name") }
+    sourceSets.main {
+        java.srcDirs = layers.collect { rootProject.file("src/$it/java") }.findAll { it.exists() }
+        resources.srcDirs = layers.collect { rootProject.file("src/$it/resources") }.findAll { it.exists() }
+    }
+
+    tasks.withType(JavaCompile).configureEach {
+        options.encoding = 'UTF-8'
+        options.release = java_version as int
+    }
+
+    def tokens = [
+            mod_id         : mod_id,
+            mod_name       : mod_name,
+            mod_version    : mod_version,
+            mod_license    : mod_license,
+            mod_author     : mod_author,
+            mod_description: mod_description,
+            minecraft_range: minecraft_range,
+            loader_range   : findProperty('loader_range') ?: '',
+            java_version   : java_version,
+            refmap         : findProperty('refmap') ?: '',
+            pack_formats   : findProperty('pack_formats') ?: '',
+    ]
+    tasks.named('processResources') {
+        duplicatesStrategy = DuplicatesStrategy.FAIL
+        inputs.properties tokens
+        filesMatching(['fabric.mod.json', 'META-INF/mods.toml', 'META-INF/neoforge.mods.toml', 'pack.mcmeta', '*.mixins.json']) {
+            expand tokens
+        }
+        // Only Forge 1.20.1 has a refmap.
+        filesMatching('*.mixins.json') {
+            filter { line -> line.contains('"refmap": ""') ? null : line }
+        }
+    }
+
+    // The MIT license asks for its text to travel with every copy.
+    tasks.named('jar') {
+        from(rootProject.file('LICENSE')) { rename { "LICENSE_${mod_id}" } }
+    }
+
+    tasks.withType(AbstractArchiveTask).configureEach {
+        preserveFileTimestamps = false
+        reproducibleFileOrder = true
+    }
+
+    apply from: rootProject.file("gradle/${loader}.gradle")
+}
+
+// Collects every finished jar in build/jars, and removes those of earlier versions.
+tasks.register('collectJars', Sync) {
+    subprojects.each { p ->
+        from(p.provider { p.tasks.named(p.ext.has('finalJarTask') ? p.ext.finalJarTask : 'jar') })
+    }
+    into layout.buildDirectory.dir('jars')
+}

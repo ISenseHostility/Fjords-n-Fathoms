@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:blasting",
+  "category": "misc",
+  "ingredient": {
+    "item": "fjords_and_fathoms:raw_hornsilver"
+  },
+  "result": {
+    "id": "fjords_and_fathoms:hornsilver_ingot"
+  },
+  "experience": 1.0,
+  "cookingtime": 100
+}

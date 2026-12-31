@@ -1,0 +1,43 @@
+{
+  "parent": "fjords_and_fathoms:crossing",
+  "display": {
+    "icon": {
+      "id": "minecraft:diamond"
+    },
+    "title": {
+      "translate": "advancement.fjords_and_fathoms.diamond_way"
+    },
+    "description": {
+      "translate": "advancement.fjords_and_fathoms.diamond_way.description"
+    },
+    "frame": "goal"
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "fjords_and_fathoms:hornsilver_pickaxe"
+          }
+        ]
+      }
+    },
+    "other": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "fjords_and_fathoms:fathomite_pickaxe"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "done",
+      "other"
+    ]
+  ]
+}

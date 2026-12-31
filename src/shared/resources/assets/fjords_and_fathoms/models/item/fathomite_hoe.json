@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/handheld",
+  "textures": {
+    "layer0": "fjords_and_fathoms:item/fathomite_hoe"
+  }
+}

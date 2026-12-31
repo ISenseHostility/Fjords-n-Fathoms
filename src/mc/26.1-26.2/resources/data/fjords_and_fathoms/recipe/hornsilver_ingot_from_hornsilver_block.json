@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "fjords_and_fathoms:hornsilver_block"
+  ],
+  "result": {
+    "id": "fjords_and_fathoms:hornsilver_ingot",
+    "count": 9
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "display": {
+    "icon": {
+      "id": "fjords_and_fathoms:antique_map"
+    },
+    "title": {
+      "translate": "advancement.fjords_and_fathoms.root"
+    },
+    "description": {
+      "translate": "advancement.fjords_and_fathoms.root.description"
+    },
+    "frame": "task",
+    "background": "fjords_and_fathoms:gui/advancements/fjordstone",
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "fjords_and_fathoms:antique_map"
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "fjords_and_fathoms:fathomite"
+      }
+    ],
+    "humanoid_leggings": [
+      {
+        "texture": "fjords_and_fathoms:fathomite"
+      }
+    ],
+    "humanoid_baby": [
+      {
+        "texture": "fjords_and_fathoms:fathomite"
+      }
+    ]
+  }
+}

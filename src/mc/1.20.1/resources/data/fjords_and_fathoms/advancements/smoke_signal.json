@@ -1,0 +1,20 @@
+{
+  "parent": "fjords_and_fathoms:sighting",
+  "display": {
+    "icon": {
+      "item": "minecraft:campfire"
+    },
+    "title": {
+      "translate": "advancement.fjords_and_fathoms.smoke_signal"
+    },
+    "description": {
+      "translate": "advancement.fjords_and_fathoms.smoke_signal.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

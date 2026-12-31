@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/slab_top",
+  "textures": {
+    "bottom": "fjords_and_fathoms:block/fjordstone_bricks",
+    "top": "fjords_and_fathoms:block/fjordstone_bricks",
+    "side": "fjords_and_fathoms:block/fjordstone_bricks"
+  }
+}

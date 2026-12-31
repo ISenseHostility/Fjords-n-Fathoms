@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "fjords_and_fathoms:fathomite_block"
+  ],
+  "result": {
+    "id": "fjords_and_fathoms:fathomite",
+    "count": 9
+  }
+}

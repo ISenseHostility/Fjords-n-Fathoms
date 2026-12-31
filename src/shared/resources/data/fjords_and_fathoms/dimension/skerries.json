@@ -1,0 +1,17 @@
+{
+  "type": "fjords_and_fathoms:skerries",
+  "generator": {
+    "type": "fjords_and_fathoms:skerries",
+    "biome_source": {
+      "type": "fjords_and_fathoms:skerries",
+      "biomes": [
+        "fjords_and_fathoms:abyss",
+        "fjords_and_fathoms:fathoms",
+        "fjords_and_fathoms:shallows",
+        "fjords_and_fathoms:meadow",
+        "fjords_and_fathoms:heath",
+        "fjords_and_fathoms:horns"
+      ]
+    }
+  }
+}

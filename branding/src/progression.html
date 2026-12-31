@@ -1,0 +1,63 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Fjords &amp; Fathoms: the way to diamonds</title>
+<link rel="stylesheet" href="lib/base.css">
+<script src="lib/pixel.js"></script>
+<style>
+  #art { width: 1600px; height: 336px; }
+  .step { position: absolute; top: 212px; width: 280px; margin-left: -140px; text-align: center; color: var(--foam); text-shadow: 0 4px 0 var(--ink), 4px 0 0 var(--ink), -4px 0 0 var(--ink), 0 -4px 0 var(--ink); }
+  .step b { display: block; font: 500 32px/1.1 'Pixelify Sans', sans-serif; }
+  .step span { display: block; font: 500 24px/1.2 'Pixelify Sans', sans-serif; color: var(--foam-dim); margin-top: 4px; }
+</style>
+</head>
+<body>
+<div id="art"><div class="layer"></div></div>
+<script>
+  const { C, vGradient, glow, draw, bevel, frame, S, outline, compose, textures, fogBank, waves, sea, clock, sway, loop, glint, mix, show } = PX;
+  const W = 200, H = 42, SCALE = 8;
+  // The middle of each step, how wide its box is, and what stands below it.
+  const steps = [[20, 24, 'Iron', 'a map takes some'], [59, 24, 'Antique Map', 'points out to sea'], [98, 28, 'Fog bank', 'sail through it'], [141, 34, 'Hornsilver or Fathomite', 'either pickaxe will do'], [181, 24, 'Diamond', 'finally!']];
+  steps.forEach(([x, , title, text]) => {
+    const label = document.createElement('div');
+    label.className = 'step';
+    label.style.left = x * SCALE + 'px';
+    label.innerHTML = `<b>${title}</b><span>${text}</span>`;
+    document.querySelector('.layer').append(label);
+  });
+  const iron = ['#f4f4f4', '#cfd3d6', '#8b9299'];
+
+  Promise.all([document.fonts.ready, textures(['item/antique_map', 'item/hornsilver_pickaxe', 'item/fathomite_pickaxe'])]).then(([, tex]) => show(W, H, SCALE, (c) => {
+    vGradient(c, 0, 0, W, H, [C.r4, C.r3, C.r2, C.r1]);
+    const inside = frame(c, W, H, 3, C.ink, null);
+    const inner = (x, y) => inside(x, y) && x > 0 && y > 1 && x < W - 1 && y < H - 2;
+    for (let x = 2; x < W - 2; x++) { PX.px(c, x, 1, C.r6); PX.px(c, x, H - 2, C.r0); }
+    const active = clock.at === 0 ? -1 : Math.floor((clock.at - 1) / clock.frames * 6);
+    steps.forEach(([mid, wide], i) => {
+      const lit = i === active, left = mid - wide / 2, on = i === 4 ? '#58d5d3' : C.lamp;
+      if (lit) glow(c, mid, 15, 19, [C.r4, C.r5, mix(C.r5, on, 0.5)], inner);
+      const box = bevel(wide - 2, 20, (x, y) => !((x === 0 || x === wide - 3) && (y === 0 || y === 19)), { fill: '#14304a', light: lit ? on : C.r5, dark: lit ? mix(on, C.ink, 0.4) : C.r3, outline: C.ink });
+      draw(c, box, left, 4);
+      if (i < 4) {
+        const next = steps[i + 1], from = mid + wide / 2, to = next[0] - next[1] / 2, a = S.next();
+        draw(c, a, Math.round((from + to - a.w) / 2) + (i === active ? 1 : 0), 11);
+      }
+    });
+    const lift = (i) => (i === active ? -1 : 0);
+    const place = (spr, x, i, y = 15) => draw(c, spr, Math.round(x - spr.w / 2), Math.round(y - spr.h / 2) + lift(i));
+    place(S.pickaxe(iron), 20, 0);
+    place(outline(tex['item/antique_map']), 59, 1);
+    const pane = (x, y) => x > 86 && x < 110 && y > 5 && y < 24;
+    sea(c, 87, 110, 19, 24, pane, ['#3f979c', '#1f6376']);
+    fogBank(c, 88, 108, 20, 9, 3, pane);
+    waves(c, 87, 110, 19, pane, 12);
+    draw(c, S.boat(), 94, 12 + Math.round(0.7 * sway()));
+    place(outline(tex['item/hornsilver_pickaxe']), 133, 3);
+    place(outline(tex['item/fathomite_pickaxe']), 149, 3);
+    place(glint(S.gem(['#bff6f0', '#58d5d3', '#2a9aa5', C.white])), 181, 4);
+    frame(c, W, H, 3, C.ink, null);
+  }, 48)).catch((e) => console.error(e.message));
+</script>
+</body>
+</html>

@@ -1,0 +1,60 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Fjords &amp; Fathoms: footer</title>
+<link rel="stylesheet" href="lib/base.css">
+<script src="lib/pixel.js"></script>
+<style>
+  #art { width: 1600px; height: 240px; }
+  .center { position: absolute; left: 0; width: 1600px; top: 24px; text-align: center; }
+  .wordmark { font-size: 96px; --o: 6px; }
+  .sub {
+    position: absolute; left: 0; width: 1600px; top: 126px; text-align: center;
+    font: 500 28px/1 'Pixelify Sans', sans-serif; color: var(--foam-dim);
+    text-shadow: 0 4px 0 var(--ink), 4px 0 0 var(--ink), -4px 0 0 var(--ink), 0 -4px 0 var(--ink);
+  }
+  .sub b { color: var(--lamp); font-weight: 500; }
+</style>
+</head>
+<body>
+<div id="art">
+  <div class="layer">
+    <div class="center"><div class="wordmark">
+      <span class="back">Fair winds!</span>
+      <span class="front"><i class="snow">Fair</i> <i class="deep">winds!</i></span>
+    </div></div>
+    <div class="sub">Psst: the fog bank is also the way <b>home</b>.</div>
+  </div>
+</div>
+<script>
+  const { C, vGradient, glow, draw, S, frame, plume, peak, spruce, sea, waves, fogBank, aurora, stars, sway, flicker, show } = PX;
+  const W = 200, H = 30, SCALE = 8, LEVEL = 24;
+  show(W, H, SCALE, (c) => {
+    // A clear night, with northern lights.
+    vGradient(c, 0, 0, W, LEVEL + 1, ['#0a1424', '#0d1b30', '#12273f', '#1a3a50']);
+    const inside = frame(c, W, H, 3, C.ink, null);
+    const inner = (x, y) => inside(x, y) && x > 0 && y > 0 && x < W - 1 && y < H - 1;
+    const sky = (x, y) => inner(x, y) && y < LEVEL;
+    stars(c, 2, 2, W - 4, 16, 4, 46, (x, y) => sky(x, y) && (x < 60 || x > 140));
+    aurora(c, 1, W - 1, 0, 20, sky);
+    const night = { air: '#16304a', far: 0.5 };
+    peak(c, 68, LEVEL + 1, 8, 12, 9, sky, { ...night, far: 0.68, step: 0 });
+    peak(c, 15, LEVEL + 1, 19, 17, 17, sky, { ...night, step: 3, horn: 0.55 });
+    peak(c, 160, LEVEL + 1, 10, 12, 21, sky, { ...night, far: 0.68, step: 0 });
+    const ground = peak(c, 184, LEVEL + 1, 13, 18, 14, sky, { ...night, far: 0.42, step: 3, snow: 0, horn: 0.15 });
+    [192, 196].forEach((x) => spruce(c, x, ground(x), 5, sky));
+    const camp = ground(179);
+    glow(c, 179.5, camp - 5, 12 + 0.9 * flicker(), ['#3f3a40', '#7a5a3c', '#c48a44', '#f0b95a'], (x, y) => sky(x, y) && y < ground(x));
+    plume(c, 179, camp - 8, 190, 1, 1.2, 3, 6, sky, ['#22384a', '#34505f', '#4c6a76', '#6e8b93']);
+    draw(c, S.signal(), 175, camp - 7);
+    fogBank(c, 78, 122, LEVEL + 1, 5, 8, sky, ['#27455c', '#36586d', '#4b6f81', '#6b8e9b']);
+    sea(c, 1, W - 1, LEVEL, H, inner, ['#1c5565', '#143c50', '#0c2032']);
+    waves(c, 1, W - 1, LEVEL, inner, 18);
+    draw(c, S.ship(), 31, LEVEL - 15 + Math.round(0.7 * sway()));
+    waves(c, 29, 59, LEVEL + 2, inner, 18);
+    frame(c, W, H, 3, C.ink, null);
+  }, 48);
+</script>
+</body>
+</html>

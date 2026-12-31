@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "#  ",
+    "## ",
+    "###"
+  ],
+  "key": {
+    "#": {
+      "item": "fjords_and_fathoms:fjordstone_bricks"
+    }
+  },
+  "result": {
+    "item": "fjords_and_fathoms:fjordstone_brick_stairs",
+    "count": 4
+  }
+}

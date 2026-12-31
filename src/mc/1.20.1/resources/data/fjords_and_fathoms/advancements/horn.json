@@ -1,0 +1,20 @@
+{
+  "parent": "fjords_and_fathoms:crossing",
+  "display": {
+    "icon": {
+      "item": "fjords_and_fathoms:hornsilver_ore"
+    },
+    "title": {
+      "translate": "advancement.fjords_and_fathoms.horn"
+    },
+    "description": {
+      "translate": "advancement.fjords_and_fathoms.horn.description"
+    },
+    "frame": "goal"
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

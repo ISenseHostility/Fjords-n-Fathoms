@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": {
+    "item": "fjords_and_fathoms:fathomstone"
+  },
+  "result": "fjords_and_fathoms:fathomstone_bricks",
+  "count": 1
+}

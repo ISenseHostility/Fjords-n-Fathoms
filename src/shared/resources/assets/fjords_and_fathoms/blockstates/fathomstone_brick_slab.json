@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "fjords_and_fathoms:block/fathomstone_brick_slab"
+    },
+    "type=double": {
+      "model": "fjords_and_fathoms:block/fathomstone_bricks"
+    },
+    "type=top": {
+      "model": "fjords_and_fathoms:block/fathomstone_brick_slab_top"
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "fjords_and_fathoms:block/hornsilver_block"
+  }
+}

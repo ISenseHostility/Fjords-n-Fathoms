@@ -1,0 +1,41 @@
+{
+  "parent": "fjords_and_fathoms:diamond_way",
+  "display": {
+    "icon": {
+      "item": "fjords_and_fathoms:hornsilver_chestplate"
+    },
+    "title": {
+      "translate": "advancement.fjords_and_fathoms.both_worlds"
+    },
+    "description": {
+      "translate": "advancement.fjords_and_fathoms.both_worlds.description"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "fjords_and_fathoms:hornsilver_chestplate"
+            ]
+          }
+        ]
+      }
+    },
+    "other": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "fjords_and_fathoms:fathomite_chestplate"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

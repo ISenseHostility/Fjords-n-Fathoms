@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "###",
+    "###"
+  ],
+  "key": {
+    "#": {
+      "item": "fjords_and_fathoms:fathomstone_bricks"
+    }
+  },
+  "result": {
+    "id": "fjords_and_fathoms:fathomstone_brick_wall",
+    "count": 6
+  }
+}

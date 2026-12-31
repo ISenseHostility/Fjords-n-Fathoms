@@ -1,0 +1,20 @@
+{
+  "parent": "fjords_and_fathoms:smoke_signal",
+  "display": {
+    "icon": {
+      "id": "fjords_and_fathoms:fjordstone_bricks"
+    },
+    "title": {
+      "translate": "advancement.fjords_and_fathoms.watchtower"
+    },
+    "description": {
+      "translate": "advancement.fjords_and_fathoms.watchtower.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

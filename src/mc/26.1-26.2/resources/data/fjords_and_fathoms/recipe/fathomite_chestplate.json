@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "# #",
+    "###",
+    "###"
+  ],
+  "key": {
+    "#": "#fjords_and_fathoms:fathomite_materials"
+  },
+  "result": {
+    "id": "fjords_and_fathoms:fathomite_chestplate",
+    "count": 1
+  }
+}

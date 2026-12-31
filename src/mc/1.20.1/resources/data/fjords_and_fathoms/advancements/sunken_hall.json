@@ -1,0 +1,20 @@
+{
+  "parent": "fjords_and_fathoms:maelstrom",
+  "display": {
+    "icon": {
+      "item": "minecraft:prismarine_bricks"
+    },
+    "title": {
+      "translate": "advancement.fjords_and_fathoms.sunken_hall"
+    },
+    "description": {
+      "translate": "advancement.fjords_and_fathoms.sunken_hall.description"
+    },
+    "frame": "goal"
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

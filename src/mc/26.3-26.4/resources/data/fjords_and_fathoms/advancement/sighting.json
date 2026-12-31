@@ -1,0 +1,20 @@
+{
+  "parent": "fjords_and_fathoms:crossing",
+  "display": {
+    "icon": {
+      "id": "minecraft:spyglass"
+    },
+    "title": {
+      "translate": "advancement.fjords_and_fathoms.sighting"
+    },
+    "description": {
+      "translate": "advancement.fjords_and_fathoms.sighting.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

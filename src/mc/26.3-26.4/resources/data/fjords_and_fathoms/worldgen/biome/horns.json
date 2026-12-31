@@ -1,0 +1,65 @@
+{
+  "has_precipitation": true,
+  "temperature": 0.05,
+  "downfall": 0.6,
+  "attributes": {
+    "minecraft:visual/sky_color": "#8ab0cb",
+    "minecraft:visual/fog_color": "#c3d2dc",
+    "minecraft:visual/water_fog_color": "#123c46",
+    "minecraft:gameplay/natural_mob_spawns": {
+      "modifier": "overlay",
+      "argument": {
+        "spawn_costs": {},
+        "spawns_by_category": {
+          "creature": [
+            {
+              "type": "minecraft:goat",
+              "weight": 12,
+              "count": {
+                "type": "minecraft:uniform",
+                "min_inclusive": 2,
+                "max_inclusive": 4
+              }
+            }
+          ],
+          "monster": [
+            {
+              "type": "minecraft:stray",
+              "weight": 80,
+              "count": {
+                "type": "minecraft:uniform",
+                "min_inclusive": 1,
+                "max_inclusive": 3
+              }
+            },
+            {
+              "type": "minecraft:skeleton",
+              "weight": 20,
+              "count": {
+                "type": "minecraft:uniform",
+                "min_inclusive": 1,
+                "max_inclusive": 2
+              }
+            },
+            {
+              "type": "minecraft:spider",
+              "weight": 40,
+              "count": {
+                "type": "minecraft:uniform",
+                "min_inclusive": 1,
+                "max_inclusive": 2
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  "effects": {
+    "water_color": "#2f7382",
+    "grass_color": "#83955a",
+    "foliage_color": "#83955a"
+  },
+  "carvers": [],
+  "features": []
+}

@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/template_wall_post",
+  "textures": {
+    "wall": "fjords_and_fathoms:block/fjordstone_bricks"
+  }
+}

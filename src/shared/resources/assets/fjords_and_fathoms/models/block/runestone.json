@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "side": "fjords_and_fathoms:block/runestone",
+    "end": "fjords_and_fathoms:block/fjordstone"
+  }
+}

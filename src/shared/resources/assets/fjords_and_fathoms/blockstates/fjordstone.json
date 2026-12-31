@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "fjords_and_fathoms:block/fjordstone"
+      },
+      {
+        "model": "fjords_and_fathoms:block/fjordstone",
+        "y": 90
+      },
+      {
+        "model": "fjords_and_fathoms:block/fjordstone",
+        "y": 180
+      },
+      {
+        "model": "fjords_and_fathoms:block/fjordstone",
+        "y": 270
+      }
+    ]
+  }
+}
