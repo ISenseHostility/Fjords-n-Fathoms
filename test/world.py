@@ -50,26 +50,49 @@ def nbt(data):
     return value(tag)
 
 
-def atlas(world):
-    """The fog bank and the marks of the one player in a world: {"bank": (x, z), "marks": {id: state}, "seen": chunks}."""
-    found = {"bank": None, "marks": {}, "seen": 0}
-    for file in Path(world).glob("**/data/**/*.dat"):
-        if "logbook" not in file.name:
+def logbook(world, minecraft):
+    """Where a Minecraft version, like (1, 21, 1), keeps the atlas. 26.1 has a new place for it."""
+    return Path(world) / ("dimensions/minecraft/overworld/data/fjords_and_fathoms/logbook.dat" if minecraft >= (26,)
+                          else "data/fjords_and_fathoms_logbook.dat")
+
+
+def atlas(world, minecraft, player=None):
+    """The fog bank and the marks in a world, of one player by their UUID or of everyone together:
+    {"bank": (x, z), "marks": {id: state}, "regions": {id: bits}, "seen": chunks}."""
+    found = {"bank": None, "marks": {}, "regions": {}, "seen": 0}
+    try:
+        values = nbt(gzip.decompress(logbook(world, minecraft).read_bytes()))["data"]
+    except (OSError, EOFError, struct.error):
+        return found  # There is none yet, or it's being written right now.
+    for key, value in values.items():
+        owner, *what = key.split("/")
+        if player and owner != player:
             continue
-        try:
-            values = nbt(gzip.decompress(file.read_bytes()))["data"]
-        except (OSError, EOFError, struct.error):
-            continue  # It's being written right now.
-        for key, value in values.items():
-            what = key.split("/")[1:]
-            if what == ["bank"]:
-                x, z, _ = value.split(",")
-                found["bank"] = int(x), int(z)
-            elif what[0] == "mark":
-                found["marks"][what[1]] = int(value)
-            elif what[0] == "seen":
-                found["seen"] += int(value, 16).bit_count()
+        if what == ["bank"]:
+            x, z, _ = value.split(",")
+            found["bank"] = int(x), int(z)
+        elif what[0] == "mark":
+            found["marks"][what[1]] = int(value)
+        elif what[0] == "seen":
+            found["regions"][what[1]] = int(value, 16)
+            found["seen"] += int(value, 16).bit_count()
     return found
+
+
+def lend(world, minecraft, player, friend):
+    """Gives a friend the same atlas as a player, as if both had sailed together."""
+    file = logbook(world, minecraft)
+    saved = nbt(gzip.decompress(file.read_bytes()))
+    for key, value in list(saved["data"].items()):
+        if key.startswith(player):
+            saved["data"][key.replace(player, friend)] = value
+
+    def text(value):
+        return struct.pack(">H", len(value)) + value.encode()
+    # Everything in it is plain text.
+    entries = b"".join(b"\x08" + text(key) + text(value) for key, value in saved["data"].items())
+    file.write_bytes(gzip.compress(b"\x0a" + text("") + b"\x0a" + text("data") + entries + b"\0"
+                                   + b"\x03" + text("DataVersion") + struct.pack(">i", saved["DataVersion"]) + b"\0"))
 
 
 def copy(world, folder):

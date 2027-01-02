@@ -16,6 +16,7 @@ from PIL import Image
 
 import prepare
 import world
+from game import PLAYER, player_id
 
 MOD = "fjords_and_fathoms"
 SKERRIES = f"{MOD}:skerries"
@@ -115,7 +116,7 @@ def places(game):
 def atlas(game):
     # Before 26.1 the atlas is written at once. There, "flush" also waits for every chunk that's still being generated.
     game.command("save-all flush" if game.new else "save-all")
-    return world.atlas(game.world)
+    return world.atlas(game.world, game.minecraft, player_id(PLAYER))
 
 
 def dimension(game):
@@ -334,10 +335,14 @@ def sail_past(game, x, z):
     return gone
 
 
-def read_runes(game, x, y, z):
-    before = atlas(game)
-    top = next((y + up for up in range(-2, 8) if "passed" in game.command(
+def find_rune(game, x, y, z):
+    """The height of the stone with the runes. The ground decides how far it is above or below the spot of the landmark."""
+    return next((y + up for up in range(-2, 8) if "passed" in game.command(
         f"execute in {SKERRIES} if block {x} {y + up} {z} {MOD}:runestone")), y)
+
+
+def read_runes(game, x, y, z):
+    before, top = atlas(game), find_rune(game, x, y, z)
     game.player("gamemode creative {}")
     game.command(f"execute in {SKERRIES} run fill {x} {top} {z + 1} {x} {top + 1} {z + 2} minecraft:air")
     game.command(f"execute in {SKERRIES} run setblock {x} {top - 1} {z + 2} minecraft:stone")
@@ -570,7 +575,7 @@ def singleplayer(start):
         hold(game, f"{MOD}:antique_map")
         time.sleep(2)
         game.stop()
-        before = world.atlas(game.world)
+        before = world.atlas(game.world, game.minecraft, player_id(PLAYER))
         saves = game.game_folder / "saves"
         world.copy(game.world, saves / "test")
         game.server = None
@@ -584,7 +589,7 @@ def singleplayer(start):
         open_atlas(game)
         game.check_logs()
         game.stop()
-        after = world.atlas(saves / "test")
+        after = world.atlas(saves / "test", game.minecraft, player_id(PLAYER))
         game.check("the atlas is still the same", before["marks"].items() <= after["marks"].items() and after["seen"] >= before["seen"]
                    and after["bank"] == before["bank"], (before, after))
 
@@ -610,9 +615,165 @@ def sodium(start):
         game.check_logs()
 
 
+# ------------------------------------------------------------------------ old worlds
+
+# What the logs say about any world that moves to a newer version. The first two are about the Skerries and how NeoForge 1.20.1
+# calls the mod's data, and change nothing. The others are names that Minecraft and Forge had themselves, and have no more.
+MOVING = ("Not recognizing key fjords_and_fathoms:skerries|Missing data pack mod:fjords_and_fathoms|[Uu]nidentified mapping"
+          r"|Failed to decode value '\[.*\"forge:(step_height|entity_gravity)")
+WORN = 50
+
+
+def settle(game):
+    """Plays a little of everything that a world has to keep, next to a runestone. Returns what there is to keep."""
+    bank = find_bank(game)
+    x, y, z, mark = places(game)[0]["runestone"][0]
+    game.player("gamemode spectator {}")
+    go(game, x + .5, y + 2, z + 6.5, "180 15")
+    game.check_until("the runestone is on the map", lambda: atlas(game)["marks"].get(mark) == 2, 20, lambda: atlas(game)["marks"])
+    read_runes(game, x, y, z)
+    game.player("gamemode creative {}")
+    top = find_rune(game, x, y, z)
+    items, chests = game.items(), []
+    for start in range(0, len(items), 27):
+        chest = f"{x + 2 + len(chests) * 2} {top + 3} {z}"
+        game.command(f"execute in {SKERRIES} run setblock {chest} minecraft:chest")
+        for slot, item in enumerate(items[start:start + 27]):
+            game.command(f"execute in {SKERRIES} run item replace block {chest} container.{slot} with {MOD}:{item}")
+        chests.append(chest)
+    for slot, (set_name, piece) in zip(ARMOR, zip(SETS * 2, ARMOR.values())):
+        worn = with_data(game, f"{MOD}:{set_name}_{piece}", f"Damage:{WORN}", f"damage={WORN}")
+        game.player(f"item replace entity {{}} armor.{slot} with {worn}")
+    time.sleep(1)
+    found = {"bank": bank, "atlas": atlas(game), "stone": (x, top, z), "items": items, "chests": chests}
+    game.check("everything is ready to be saved", kept(game, found) == [], kept(game, found))
+    return found
+
+
+def kept(game, old):
+    """What is gone of what `settle` left, except for the atlas."""
+    lost = []
+    if "passed" not in game.command("execute in {} if block {} {} {} {}:runestone".format(SKERRIES, *old["stone"], MOD)):
+        lost.append("runestone")
+    there = "".join(game.command(f"execute in {SKERRIES} run data get block {chest} Items") for chest in old["chests"])
+    lost += [item for item in old["items"] if f'"{MOD}:{item}"' not in there]
+    for number, (slot, set_name, piece) in enumerate(zip(ARMOR, SETS * 2, ARMOR.values())):
+        # 1.21.5 moved what someone wears to a place of its own.
+        where = f"equipment.{slot}" if game.new else f"Inventory[{{Slot:{103 - number}b}}]"
+        worn = game.player(f"data get entity {{}} {where}")
+        if f'"{MOD}:{set_name}_{piece}"' not in worn or not re.search(rf'[Dd]amage"?: ?{WORN}\b', worn):
+            lost.append(f"worn {piece}: {worn}")
+    return lost
+
+
+def has_all(now, *before):
+    """Whether an atlas has everything that others had, and lets no explored mark go back to unexplored."""
+    return all(now["marks"].get(mark, 0) >= state for old in before for mark, state in old["marks"].items()) and all(
+        now["regions"].get(region, 0) & bits == bits for old in before for region, bits in old["regions"].items())
+
+
+def still_there(game, old, *atlases, bank=None):
+    """Everything from `settle` is still in the world, and the map still shows each of the atlases."""
+    bank = bank or old["bank"]
+    if not has_all(atlas(game), *atlases):
+        # It gets saved again when the player sees something new, or right away if the mod had to move it.
+        game.until(lambda: has_all(atlas(game), *atlases), 20)
+    now = atlas(game)
+    game.check("the atlas is still complete", has_all(now, *atlases), (now["marks"], [a["marks"] for a in atlases], now["seen"]))
+    game.check("the map still points to the same fog bank", now["bank"] == bank, (now["bank"], bank))
+    game.check_until("the runestone, the chests and the worn gear are still there", lambda: kept(game, old) == [], 30, lambda: kept(game, old))
+    x, top, z = old["stone"]
+    go(game, x + .5, top + 6, z + 10.5, "180 -60")
+    open_atlas(game)
+
+
+def check_moved(game):
+    """The logs of a world from an older version."""
+    game.check_logs(MOVING)
+    # Forge lists what it doesn't know any more, one name in each line.
+    unknown = [line for line in game.lines if re.match(rf"\s+{MOD}:\w+: \d+", line)]
+    game.check("the new version knows everything from the mod", not unknown, unknown)
+
+
+def save_as(game, name):
+    """Stops the server and keeps a copy of its world. Returns the folder."""
+    game.stop()
+    folder = prepare.WORK / "worlds" / game.report.target.name / name
+    folder.parent.mkdir(parents=True, exist_ok=True)
+    world.copy(game.world, folder)
+    return folder
+
+
+NORMAL = dict(world="normal", seed=SEED, view=6)
+
+
+def old_world(start):
+    """A world that was played with the last release, in the same version of Minecraft."""
+    with start(last=True, **NORMAL) as game:
+        old = settle(game)
+        saved = save_as(game, "last")
+    with start(old_world=saved, **NORMAL) as game:
+        still_there(game, old, old["atlas"])
+        game.check_logs()
+
+
+def journey(target):
+    """The oldest version, the one in the middle and the newest that a loader has."""
+    by_loader = [t for t in prepare.targets() if t.loader == target.loader]
+    return [by_loader[0], next(t for t in by_loader if t.minecraft == "1.21.1"), by_loader[-1]]
+
+
+def moved_world(start):
+    """A world from 1.20.1 that moves to newer versions of Minecraft: step by step, at once, and one that moved before."""
+    oldest, middle, newest = journey(start.target)
+    friend = player_id("Friend")
+    with start(last=True, on=oldest, **NORMAL) as game:
+        old = settle(game)
+        saved = save_as(game, "oldest")
+    # Someone who sailed along, and hasn't been back since the world moved.
+    world.lend(saved, game.minecraft, player_id(PLAYER), friend)
+
+    with start(old_world=saved, on=middle, **NORMAL) as game:
+        still_there(game, old, old["atlas"])
+        check_moved(game)
+        between = save_as(game, "middle")
+    for name, folder in (("step by step", between), ("at once", saved)):
+        with start(old_world=folder, on=newest, **NORMAL) as game:
+            game.report.log(f"       moved {name}")
+            still_there(game, old, old["atlas"])
+            theirs = world.atlas(game.world, game.minecraft, friend)
+            game.check(f"someone who isn't there keeps their atlas too, moved {name}", has_all(theirs, old["atlas"]) and theirs["bank"] == old["bank"],
+                       (theirs["bank"], theirs["marks"]))
+            check_moved(game)
+
+    # 0.1.0 forgot the atlas when it moved. What was found since then has to stay as well.
+    with start(last=True, old_world=saved, on=newest, **NORMAL) as game:
+        x, y, z, mark = places(game)[0]["wreck"][0]
+        game.player("gamemode spectator {}")
+        go(game, x + .5, y + 2, z + 6.5, "180 15")
+        game.check_until("the wreck is marked after the move", lambda: atlas(game)["marks"].get(mark) == 2, 20, lambda: atlas(game)["marks"])
+        game.player("gamemode creative {}")
+        # A sea far away from the first bank.
+        for far in (9000, -9000, 12000, -12000):
+            game.player(f"execute in minecraft:overworld run tp {{}} {far} 200 {far} 0 -60")
+            hold(game, f"{MOD}:antique_map")
+            time.sleep(1)
+            game.click()
+            if game.until(lambda: atlas(game)["bank"], 10):
+                break
+        since = atlas(game)
+        game.check("the map found another fog bank after the move", since["bank"] and since["bank"] != old["bank"], (since["bank"], old["bank"]))
+        both = save_as(game, "moved")
+    with start(old_world=both, on=newest, **NORMAL) as game:
+        go(game, *old["stone"])
+        still_there(game, old, old["atlas"], since, bank=since["bank"])
+        check_moved(game)
+
+
 # Which tests run where. The others would only repeat what a test above already shows.
 EVERYWHERE = (voyage, gear)
-ALL = (*EVERYWHERE, crew, singleplayer, sodium)
+OLD_WORLDS = (old_world, moved_world)
+ALL = (*EVERYWHERE, crew, singleplayer, sodium, *OLD_WORLDS)
 
 
 def tests_for(target, oldest, newest):
@@ -623,4 +784,8 @@ def tests_for(target, oldest, newest):
             tests.append(crew)
     if prepare.has_sodium(target):
         tests.append(sodium)
+    if target.last_jar:
+        tests.append(old_world)
+    if target.minecraft == newest:
+        tests.append(moved_world)
     return tests

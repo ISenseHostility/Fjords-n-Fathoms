@@ -40,8 +40,11 @@ def run_test(target, test, jars):
     """Runs one test, and returns the names of the checks that failed."""
     report, began = Report(target, test.__name__.replace("_", "-")), time.time()
 
-    def start(*, sodium=False, **options):
-        return Game(report, jars, mods=[prepare.sodium(target)] if sodium else [], **options)
+    def start(*, sodium=False, last=False, on=target, **options):
+        """Starts a server and a game. With `last` they have the jar of the last release, and `on` is another target."""
+        jar = on.last_jar if last else on.jar_file(jars, MOD["mod_version"])
+        return Game(report, jar, target=on, mods=[prepare.sodium(on)] if sodium else [], **options)
+    start.target = target
     try:
         test(start)
     except Failure as error:
@@ -83,6 +86,9 @@ def main():
     if missing:
         raise Problem(f"{missing[0]} doesn't exist. Run ./gradlew collectJars first.")
 
+    if any(test in checks.OLD_WORLDS for _, tests in plan for test in tests):
+        prepare.check_last_release()
+
     WORK.mkdir(parents=True, exist_ok=True)
     prepare.check_tools()
     lock = open(WORK / "lock", "w")
@@ -90,8 +96,10 @@ def main():
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except BlockingIOError:
         raise Problem("Another run is still going, and both would use the same servers.") from None
-    for i, (target, _) in enumerate(plan, 1):
-        say(f"Getting {target.name} ready ({i} of {len(plan)})")
+    needed = [target for target, _ in plan]
+    needed += [t for target, tests in plan if checks.moved_world in tests for t in checks.journey(target) if t not in needed]
+    for i, target in enumerate(needed, 1):
+        say(f"Getting {target.name} ready ({i} of {len(needed)})")
         prepare.install(target)
 
     say(f"Testing {MOD['mod_name']} {MOD['mod_version']}: {sum(len(tests) for _, tests in plan)} tests, {options.jobs} at once")

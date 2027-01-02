@@ -1,4 +1,5 @@
 """A real server with one of the finished jars, and the real game joined to it."""
+import collections
 import contextlib
 import hashlib
 import os
@@ -13,13 +14,16 @@ import uuid
 import zipfile
 from pathlib import Path
 
-from prepare import MOD, ROOT, WORK, fabric_api, game_version, java, numbers, vulkan
+import world
+from prepare import ROOT, WORK, fabric_api, game_version, java, numbers, vulkan
 
 PLAYER = "Tester"
 # Java optimises code for programs that run for hours. Without that, everything here starts twice as fast.
 FAST_START = ("-XX:TieredStopAtLevel=1", "-XX:+UseSerialGC")
 # Every server, game and screen that's running now.
 RUNNING = set()
+# A test can use the server of another target, but only one at a time.
+IN_USE = collections.defaultdict(threading.Lock)
 # Minecraft and the loaders complain about these on every start, with or without the mod.
 NOISE = re.compile(r"authlib|yggdrasil|Minecraft Services|MinecraftServicesDiscovery|certificat|No key layers|javax\.net\.ssl"
                    r"|sun\.security|java\.net\.|offline|UUID|Ambiguity between|SystemInfoProvider|did not get ID it asked for"
@@ -63,15 +67,18 @@ def player_id(name):
 class Game:
     """Starts with `with Game(...) as game:`, and stops the server and the game at the end."""
 
-    def __init__(self, report, jars, *, client=True, keep=False, view=6, size=(854, 480), options="", mods=(), world="flat", seed=1):
+    def __init__(self, report, jar, *, target=None, client=True, keep=False, old_world=None, view=6, size=(854, 480), options="",
+                 mods=(), world="flat", seed=1):
         """
+        :param target: the loader and Minecraft version, if it's not the one that is tested
         :param client: whether the game joins the server
         :param keep: whether the world of the last server stays
+        :param old_world: the folder of a world to go on with. It stays as it is, because the server gets a copy
         :param options: more lines for the game's options.txt
         :param mods: jars of other mods for the player
         :param world: the type of the Overworld, and its seed
         """
-        self.report, self.target, self.size = report, report.target, size
+        self.report, self.target, self.size = report, target or report.target, size
         # Whose turn it is: the player that commands, keys and the mouse are for.
         self.name = PLAYER
         self.minecraft = numbers(self.target.minecraft)
@@ -79,14 +86,19 @@ class Game:
         self.new = self.minecraft >= (26,)
         self.server_folder = self.target.server
         self.game_folder = WORK / "games" / self.target.name
-        self.jar = self.target.jar_file(jars, MOD["mod_version"])
+        self.jar, self.mods, self.keep, self.old_world = jar, mods, keep, old_world
         self.with_client = client
         self.lines, self.processes = [], []
         self.server = self.game = self.display = None
         self.game_log = report.folder / f"{report.test}-game.log"
         self.port = free_port()
         self.world = self.server_folder / "world"
+        self.settings = f"renderDistance:{view}", options
+        self.properties = [f"level-type=minecraft\\:{world}", f"level-seed={seed}", f"view-distance={view}",
+                           f"simulation-distance={min(view, 6)}"]
 
+    def set_up(self):
+        """Fills the folders of the server and the game."""
         for folder in (self.server_folder, self.game_folder):
             shutil.rmtree(folder / "mods", ignore_errors=True)
             for name in ("mods", "config"):
@@ -94,24 +106,25 @@ class Game:
             shutil.copy(self.jar, folder / "mods")
             if self.target.loader == "fabric":
                 shutil.copy(fabric_api(self.target), folder / "mods")
-        for mod in mods:
+        for mod in self.mods:
             shutil.copy(mod, self.game_folder / "mods")
         if self.target.loader == "neoforge":
             (self.game_folder / "config/fml.toml").write_text("earlyWindowControl = false\n")
-        if not keep:
+        if not self.keep:
             shutil.rmtree(self.world, ignore_errors=True)
+        if self.old_world:
+            world.copy(self.old_world, self.world)
         (self.server_folder / "eula.txt").write_text("eula=true\n")
         (self.server_folder / "server.properties").write_text("\n".join([
             "online-mode=false", "enforce-secure-profile=false", "white-list=false", "enforce-whitelist=false",
-            f"server-port={self.port}", "server-ip=127.0.0.1", f"level-type=minecraft\\:{world}", f"level-seed={seed}",
-            "generate-structures=false", f"view-distance={view}", f"simulation-distance={min(view, 6)}", "spawn-protection=0",
+            f"server-port={self.port}", "server-ip=127.0.0.1", *self.properties, "generate-structures=false", "spawn-protection=0",
             "difficulty=normal", "gamemode=survival", "max-tick-time=-1", "sync-chunk-writes=false",
             "pause-when-empty-seconds=-1", ""]))
         (self.game_folder / "options.txt").write_text("\n".join([
             "pauseOnLostFocus:false", "skipMultiplayerWarning:true", "onboardAccessibility:false", "tutorialStep:none",
-            "joinedFirstServer:true", f"renderDistance:{view}", "simulationDistance:5", "guiScale:2", "narrator:0", "maxFps:10",
+            "joinedFirstServer:true", self.settings[0], "simulationDistance:5", "guiScale:2", "narrator:0", "maxFps:10",
             "enableVsync:false", "soundCategory_master:0.0", "gamma:0.5", "fov:0.0", "bobView:false", "graphicsMode:1",
-            'renderClouds:"true"', "toggleSprint:false", options, ""]))
+            'renderClouds:"true"', "toggleSprint:false", self.settings[1], ""]))
 
     # ------------------------------------------------------------------------- start and stop
 
@@ -122,8 +135,10 @@ class Game:
         return process
 
     def __enter__(self):
+        IN_USE[self.target.name].acquire()
         try:
             began = time.time()
+            self.set_up()
             self.start_server()
             if self.with_client:
                 self.start_game("--join-server", "127.0.0.1", "--join-server-port", str(self.port))
@@ -131,12 +146,15 @@ class Game:
                 time.sleep(4)
             self.report.log(f"       ready after {time.time() - began:.0f} s")
         except BaseException:
-            self.stop()
+            self.__exit__()
             raise
         return self
 
-    def __exit__(self, kind, error, trace):
-        self.stop()
+    def __exit__(self, *_):
+        try:
+            self.stop()
+        finally:
+            IN_USE[self.target.name].release()
 
     def environment(self):
         """Java's settings for downloads would only slow the game down."""
@@ -369,14 +387,15 @@ class Game:
     def game_text(self):
         return self.game_log.read_text(errors="replace") if self.game_log.exists() else ""
 
-    def check_logs(self):
-        """No errors from the server, and nothing from the game that has to do with the mod."""
+    def check_logs(self, harmless=None):
+        """No errors from the server, and nothing from the game that has to do with the mod. Lines like `harmless` don't count."""
         def without_paths(lines):
             # The folder of this clone has the name of the mod in it too.
             return [line.replace(str(ROOT), "") for line in lines]
         bad = [line for line in without_paths(self.lines) if re.search(
             r"\bERROR\b|\bFATAL\b|Exception|Couldn.t (parse|load)|Parsing error|[Uu]nknown (block|item|registry)"
-            r"|fjords_and_fathoms.*WARN|WARN.*fjords_and_fathoms", line) and ("fjords_and_fathoms" in line or not NOISE.search(line))]
+            r"|fjords_and_fathoms.*WARN|WARN.*fjords_and_fathoms", line) and ("fjords_and_fathoms" in line or not NOISE.search(line))
+               and not (harmless and re.search(harmless, line))]
         self.check("the server's log is clean", not bad, "\n" + "\n".join(line[:300] for line in bad[:12]))
         if self.game:
             bad = [line for line in without_paths(self.game_text().splitlines()) if re.search(r"fjords_and_fathoms|mixin", line, re.I)
@@ -394,6 +413,10 @@ class Game:
 
     def blocks(self):
         return self.files(r"assets/fjords_and_fathoms/blockstates/(\w+)\.json")
+
+    def items(self):
+        """Every item, also those of blocks."""
+        return self.files(rf"assets/fjords_and_fathoms/{'items' if self.new else 'models/item'}/(\w+)\.json")
 
     def recipes(self):
         return self.files(r"data/fjords_and_fathoms/recipes?/(\w+)\.json")

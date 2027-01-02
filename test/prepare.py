@@ -3,6 +3,7 @@
 Everything is kept in build/servertest, so only the first run downloads it.
 """
 import glob
+import json
 import os
 import re
 import shutil
@@ -15,6 +16,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 WORK = ROOT / "build/servertest"
+# The source of the last release, and its jars in build/jars. The tests open worlds that were played with those.
+LAST = ROOT / "build/last"
 FABRIC_INSTALLER = "2.0.1"
 # Jars that also run somewhere else than their folder in targets/ says: folder, loader, Minecraft, version of the loader.
 ALSO_RUNS_ON = [("forge-1.20.1", "neoforge", "1.20.1", "47.1.106")]
@@ -41,6 +44,8 @@ def numbers(version):
 
 
 MOD = properties((ROOT / "gradle.properties").read_text())
+RELEASES = json.loads((ROOT / "releases.json").read_text())
+LAST_VERSION = max((version for version, release in RELEASES.items() if release["status"] == "published"), key=numbers)
 
 
 @dataclass
@@ -66,6 +71,12 @@ class Target:
 
     def jar_file(self, folder, version):
         return Path(folder) / f"{MOD['mod_id']}-{self.jar}-{version}+mc{self.minecraft}.jar"
+
+    @property
+    def last_jar(self):
+        """The jar of the last release, or None if it had none for this loader and Minecraft version."""
+        released = f"{self.jar}-{self.minecraft}" in RELEASES[LAST_VERSION]["files"]
+        return self.jar_file(LAST / "build/jars", LAST_VERSION) if released else None
 
 
 def targets():
@@ -214,6 +225,14 @@ def fabric_api(target):
 
 def has_sodium(target):
     return target.loader == "fabric" or target.loader == "neoforge" and target.minecraft != "1.20.1"
+
+
+def check_last_release():
+    """The tests with old worlds need the jars of the last release."""
+    missing = [t.last_jar for t in targets() if t.last_jar and not t.last_jar.exists()]
+    if missing:
+        raise Problem(f"{missing[0].relative_to(ROOT)} doesn't exist. Build the last release with: git worktree add build/last "
+                      f"{RELEASES[LAST_VERSION]['commit']} && (cd build/last && ./gradlew collectJars)")
 
 
 def sodium(target):
