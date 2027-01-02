@@ -385,6 +385,8 @@ def gear(start):
         player("gamemode survival {}")
         diamonds(game)
         durability(game)
+        if game.new:
+            spears(game)
         falling(game)
         climbing(game)
         diving(game)
@@ -424,7 +426,7 @@ def texts(game):
                   for match in re.findall(r'"translate": ?"([^"]+)"', jar.read(name).decode())}
     wanted |= {f"block.{MOD}.{name}" for name in game.blocks()}
     wanted |= {f"item.{MOD}.{name}" for name in game.files(rf"assets/{MOD}/models/item/(\w+)\.json")
-               if name not in game.blocks() and not re.search(r"_inventory$", name)}
+               if name not in game.blocks() and not re.search(r"_(inventory|in_hand)$", name)}
     wanted |= {f"landmark.{MOD}.{kind}{state}" for kind in (*BUILT, "fog_bank") for state in ("", ".unexplored")}
     missing = sorted(key for key in wanted if not english.get(key, "").strip())
     game.check("everything has a name", not missing, missing)
@@ -437,7 +439,7 @@ def same_as_diamond(game):
     def strength(material):
         wear(game, material)
         found = []
-        for tool in ("sword", "axe", "pickaxe", "shovel", "hoe"):
+        for tool in ("sword", "axe", "pickaxe", "shovel", "hoe", *(["spear"] if game.new else [])):
             hold(game, f"{material}_{tool}")
             time.sleep(.3)
             found.append([attribute(game, name) for name in names])
@@ -491,6 +493,43 @@ def durability(game):
         time.sleep(.5)
         game.hold_mouse(1, lambda: game.block(0, -59, 3, "minecraft:air"), 20)
         game.check_until(f"{material} lasts half as long as diamond", lambda: good and not held(), 3, lambda: (good, held()))
+
+
+def spears(game):
+    """The spears do what every spear does. The base game has them since 26.1."""
+    c, player = game.command, game.player
+    # With this much health it can take every hit.
+    target = "@e[tag=target,limit=1]"
+    c('summon minecraft:pig 0.5 -60 12.5 {NoAI:1b,Silent:1b,Tags:["target"],attributes:[{id:"minecraft:max_health",base:1000}],Health:1000f}')
+
+    def target_health():
+        return number(c(f"data get entity {target} Health"), r"data: ([\d.]+)f")
+
+    def charge(item):
+        """Runs at the pig with the spear held out. Returns whether it got hurt."""
+        # An item that doesn't exist would leave the last spear in the player's hand.
+        hold(game, "minecraft:air")
+        hold(game, item)
+
+        def run():
+            before = target_health()
+            player("tp {} 0.5 -60 0.5 0 15")
+            time.sleep(.6)
+            # A spear only hurts at a run.
+            return game.hold_mouse(3, lambda: game.key("Control_L", lambda: game.key("w", lambda: target_health() < before, 4), 1), 1)
+        return game.until(run, 40)
+    game.check("a diamond spear hurts whatever its owner runs into", charge("minecraft:diamond_spear"), target_health())
+    for material in SETS:
+        item = f"{MOD}:{material}_spear"
+        game.check(f"a {material} spear does so too", charge(item), target_health())
+        game.photo(f"{material}-spear")
+        game.check(f"a {material} spear lasts half as long as diamond", "passed" in player(
+            f"execute if items entity {{}} weapon.mainhand {item}[max_damage=780]"))
+        hold(game, "minecraft:air")
+        hold(game, item)
+        answer = player("enchant {} minecraft:lunge 1")
+        game.check(f"a {material} spear takes Lunge", "Applied" in answer, answer)
+    c(f"kill {target}")
 
 
 def falling(game):
@@ -687,9 +726,15 @@ def still_there(game, old, *atlases, bank=None):
     open_atlas(game)
 
 
-def check_moved(game):
+def new_items(old):
+    """Forge saves a number for every item with the world. One that the last release didn't have gets a new number, and says so.
+    Those that are in the world already have to keep theirs."""
+    return rf"did not get ID it asked for\. Name: {MOD}:(?!({'|'.join(old['items'])}) )"
+
+
+def check_moved(game, old):
     """The logs of a world from an older version."""
-    game.check_logs(MOVING)
+    game.check_logs(f"{MOVING}|{new_items(old)}")
     # Forge lists what it doesn't know any more, one name in each line.
     unknown = [line for line in game.lines if re.match(rf"\s+{MOD}:\w+: \d+", line)]
     game.check("the new version knows everything from the mod", not unknown, unknown)
@@ -697,6 +742,9 @@ def check_moved(game):
 
 def save_as(game, name):
     """Stops the server and keeps a copy of its world. Returns the folder."""
+    # Minecraft 1.21.1 can hang while it stops, with or without the mod, if someone has just left places that were still being
+    # made. Everything is saved before that.
+    game.command("save-all flush")
     game.stop()
     folder = prepare.WORK / "worlds" / game.report.target.name / name
     folder.parent.mkdir(parents=True, exist_ok=True)
@@ -714,7 +762,7 @@ def old_world(start):
         saved = save_as(game, "last")
     with start(old_world=saved, **NORMAL) as game:
         still_there(game, old, old["atlas"])
-        game.check_logs()
+        game.check_logs(new_items(old))
 
 
 def journey(target):
@@ -735,7 +783,7 @@ def moved_world(start):
 
     with start(old_world=saved, on=middle, **NORMAL) as game:
         still_there(game, old, old["atlas"])
-        check_moved(game)
+        check_moved(game, old)
         between = save_as(game, "middle")
     for name, folder in (("step by step", between), ("at once", saved)):
         with start(old_world=folder, on=newest, **NORMAL) as game:
@@ -744,7 +792,7 @@ def moved_world(start):
             theirs = world.atlas(game.world, game.minecraft, friend)
             game.check(f"someone who isn't there keeps their atlas too, moved {name}", has_all(theirs, old["atlas"]) and theirs["bank"] == old["bank"],
                        (theirs["bank"], theirs["marks"]))
-            check_moved(game)
+            check_moved(game, old)
 
     # 0.1.0 forgot the atlas when it moved. What was found since then has to stay as well.
     with start(last=True, old_world=saved, on=newest, **NORMAL) as game:
@@ -767,7 +815,7 @@ def moved_world(start):
     with start(old_world=both, on=newest, **NORMAL) as game:
         go(game, *old["stone"])
         still_there(game, old, old["atlas"], since, bank=since["bank"])
-        check_moved(game)
+        check_moved(game, old)
 
 
 # Which tests run where. The others would only repeat what a test above already shows.

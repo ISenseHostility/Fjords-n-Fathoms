@@ -2,6 +2,7 @@ package com.fjordsandfathoms.platform;
 
 import com.fjordsandfathoms.FjordsAndFathoms;
 import com.fjordsandfathoms.atlas.Logbook;
+import com.fjordsandfathoms.item.GearKind;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -127,6 +128,11 @@ public final class Mc {
     public static List<Component> explanation(String key) {
         return List.of(Component.translatable("tooltip.fjords_and_fathoms." + key + ".1").withStyle(ChatFormatting.GRAY),
                 Component.translatable("tooltip.fjords_and_fathoms." + key + ".2").withStyle(ChatFormatting.GRAY));
+    }
+
+    /** Whether this version has a piece of gear. Spears came with 26.1. */
+    public static boolean has(GearKind kind) {
+        return kind != GearKind.SPEAR;
     }
 
     /** Suspicious stew made with it lets you jump higher. */

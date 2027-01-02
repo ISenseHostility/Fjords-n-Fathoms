@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "  #",
+    " / ",
+    "/  "
+  ],
+  "key": {
+    "#": "#fjords_and_fathoms:fathomite_materials",
+    "/": "minecraft:stick"
+  },
+  "result": {
+    "id": "fjords_and_fathoms:fathomite_spear",
+    "count": 1
+  }
+}

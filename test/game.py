@@ -29,6 +29,10 @@ NOISE = re.compile(r"authlib|yggdrasil|Minecraft Services|MinecraftServicesDisco
                    r"|sun\.security|java\.net\.|offline|UUID|Ambiguity between|SystemInfoProvider|did not get ID it asked for"
                    r"|missing mods\.toml|DebugFile|kqueue|OSX/BSD|^io\.netty\.channel\.StacklessClosedChannelException", re.I)
 
+# Forge 1.20.1 sometimes throws out a player who is still logging in, with or without the mod: its HandshakeHandler changes
+# the same list from two threads at once. Nobody has a UUID yet at that point.
+THROWN_OUT = r"GameProfile@\w+\[id=<null>.*lost connection: Internal Exception: java\.util\.ConcurrentModificationException"
+
 
 class Failure(Exception):
     """The server or the game stopped, or never got ready."""
@@ -141,9 +145,7 @@ class Game:
             self.set_up()
             self.start_server()
             if self.with_client:
-                self.start_game("--join-server", "127.0.0.1", "--join-server-port", str(self.port))
-                self.wait(rf"{PLAYER} joined the game", 400)
-                time.sleep(4)
+                self.join_server()
             self.report.log(f"       ready after {time.time() - began:.0f} s")
         except BaseException:
             self.__exit__()
@@ -203,6 +205,19 @@ class Game:
         with open(self.game_log, "a") as log:
             self.game = self.launch(command, cwd=self.game_folder, env=environment, stdout=log, stderr=subprocess.STDOUT)
 
+    def join_server(self):
+        """Joins, and again if Forge throws the player out at the door."""
+        for _ in range(4):
+            start = len(self.lines)
+            self.start_game("--join-server", "127.0.0.1", "--join-server-port", str(self.port))
+            self.wait(rf"{PLAYER} joined the game|{THROWN_OUT}", 400, start)
+            if not any(re.search(THROWN_OUT, line) for line in self.lines[start:]):
+                time.sleep(4)
+                return
+            self.report.log("       Forge lost the player during the login, who joins again")
+            self.end(self.game)
+        raise Failure("Forge lost the player during the login each time")
+
     def join(self, name):
         """Lets another player join, and returns the screen of their game."""
         own = self.game_folder, self.game, self.display
@@ -231,22 +246,27 @@ class Game:
             with contextlib.suppress(OSError, subprocess.TimeoutExpired):
                 self.stop_server()
         for process in reversed(self.processes):
-            # The game is started by another program, and saves its world after that one has stopped.
-            for how, seconds in ((signal.SIGTERM, 45), (signal.SIGKILL, 10)):
-                end = time.time() + seconds
-                if group(process.pid):
-                    with contextlib.suppress(OSError):
-                        os.killpg(process.pid, how)
-                while group(process.pid) and time.time() < end:
-                    process.poll()
-                    time.sleep(.1)
-            process.poll()
-            RUNNING.discard(process)
+            self.end(process)
         self.processes.clear()
 
-    def wait(self, pattern, seconds):
-        """Waits for a line from the server."""
-        end, seen = time.time() + seconds, 0
+    @staticmethod
+    def end(process):
+        """Stops a program, and everything that it has started itself."""
+        # The game is started by another program, and saves its world after that one has stopped.
+        for how, seconds in ((signal.SIGTERM, 45), (signal.SIGKILL, 10)):
+            end = time.time() + seconds
+            if group(process.pid):
+                with contextlib.suppress(OSError):
+                    os.killpg(process.pid, how)
+            while group(process.pid) and time.time() < end:
+                process.poll()
+                time.sleep(.1)
+        process.poll()
+        RUNNING.discard(process)
+
+    def wait(self, pattern, seconds, seen=0):
+        """Waits for a line from the server, from a certain one on."""
+        end = time.time() + seconds
         while time.time() < end:
             count = len(self.lines)
             if any(re.search(pattern, line) for line in self.lines[seen:count]):
@@ -395,6 +415,7 @@ class Game:
         bad = [line for line in without_paths(self.lines) if re.search(
             r"\bERROR\b|\bFATAL\b|Exception|Couldn.t (parse|load)|Parsing error|[Uu]nknown (block|item|registry)"
             r"|fjords_and_fathoms.*WARN|WARN.*fjords_and_fathoms", line) and ("fjords_and_fathoms" in line or not NOISE.search(line))
+               and not re.search(THROWN_OUT, line)
                and not (harmless and re.search(harmless, line))]
         self.check("the server's log is clean", not bad, "\n" + "\n".join(line[:300] for line in bad[:12]))
         if self.game:

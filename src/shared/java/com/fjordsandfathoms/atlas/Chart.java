@@ -73,6 +73,17 @@ public final class Chart {
         }
     }
 
+    /** Adds everything that another chart shows. What is explored on one of them stays explored. */
+    void join(Chart other) {
+        other.seen.forEach((region, words) -> {
+            long[] own = seen.computeIfAbsent(region, none -> new long[WORDS]);
+            for (int i = 0; i < WORDS; i++) {
+                own[i] |= words[i];
+            }
+        });
+        other.marks.forEach((landmark, state) -> marks.merge(landmark, state, Math::max));
+    }
+
     // --- saving
 
     void save(String prefix, Map<String, String> into) {

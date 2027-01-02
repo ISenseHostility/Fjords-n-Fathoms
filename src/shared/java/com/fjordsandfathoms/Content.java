@@ -117,6 +117,9 @@ public final class Content {
         for (GearSet set : GearSet.values()) {
             Map<GearKind, Item> pieces = new EnumMap<>(GearKind.class);
             for (GearKind kind : GearKind.values()) {
+                if (!Mc.has(kind)) {
+                    continue;
+                }
                 String name = set.key() + "_" + kind.key();
                 pieces.put(kind, add(name, GearMc.create(set, kind, name)));
             }

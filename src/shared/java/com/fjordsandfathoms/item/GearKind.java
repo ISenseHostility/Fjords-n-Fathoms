@@ -5,6 +5,8 @@ import java.util.Locale;
 /** The pieces of a gear set. The numbers are those of diamond, except that everything lasts half as long. */
 public enum GearKind {
     SWORD(3, -2.4F),
+    /** Only where the base game has spears too, from 26.1 on. What else makes a spear is in Mc. */
+    SPEAR(0, 1 / 1.05F - 4),
     PICKAXE(1, -2.8F),
     AXE(5, -3.0F),
     SHOVEL(1.5F, -3.0F),

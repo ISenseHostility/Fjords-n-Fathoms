@@ -31,6 +31,7 @@ public final class GearMc {
                 GearKind.DAMAGE_BONUS, GearKind.ENCHANTMENT_VALUE, repair);
         return switch (kind) {
             case SWORD -> new Item(properties.sword(material, kind.damage(), kind.speed()));
+            case SPEAR -> Mc.spear(material, properties);
             case PICKAXE -> new Item(properties.pickaxe(material, kind.damage(), kind.speed()));
             case AXE -> new Item(properties.axe(material, kind.damage(), kind.speed()));
             case SHOVEL -> new Item(properties.shovel(material, kind.damage(), kind.speed()));

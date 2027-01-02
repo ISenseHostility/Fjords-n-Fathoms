@@ -16,6 +16,8 @@ BRICKS = ("fjordstone", "fathomstone")
 SETS = {"hornsilver": "hornsilver_ingot", "fathomite": "fathomite"}
 TOOLS = {"sword": ["#", "#", "/"], "pickaxe": ["###", " / ", " / "], "axe": ["##", "#/", " /"],
          "shovel": ["#", "/", "/"], "hoe": ["##", " /", " /"]}
+# The base game has spears since 26.1.
+SPEAR = ["  #", " / ", "/  "]
 ARMOR = {"helmet": ["###", "# #"], "chestplate": ["# #", "###", "###"], "leggings": ["###", "# #", "# #"], "boots": ["# #", "# #"]}
 GEAR = [f"{kit}_{piece}" for kit in SETS for piece in (*TOOLS, *ARMOR)]
 CUBES = ("fjordstone", "fjordstone_bricks", "fathomstone", "fathomstone_bricks", "hornsilver_ore", "hornsilver_block",
@@ -110,6 +112,16 @@ def models():
               {"parent": f"minecraft:item/{'handheld' if handheld else 'generated'}", "textures": {"layer0": mod(f"item/{name}")}})
         write("mc/26", f"assets/{MOD}/items/{name}.json", item_definition(f"item/{name}"))
     for kit in SETS:
+        flat, held = f"{kit}_spear", f"{kit}_spear_in_hand"
+        for name, parent in ((flat, "generated"), (held, "spear_in_hand")):
+            write("mc/26", f"assets/{MOD}/models/item/{name}.json",
+                  {"parent": f"minecraft:item/{parent}", "textures": {"layer0": mod(f"item/{name}")}})
+        # Long in someone's hand, and short everywhere else, like the spears of the base game.
+        write("mc/26", f"assets/{MOD}/items/{flat}.json", {"model": {
+            "type": "minecraft:select", "property": "minecraft:display_context",
+            "cases": [{"when": ["gui", "ground", "fixed", "on_shelf"], **item_definition(f"item/{flat}")}],
+            "fallback": item_definition(f"item/{held}")["model"],
+        }, "swap_animation_scale": 1.95})
         layer = [{"texture": mod(kit)}]
         write("mc/26", f"assets/{MOD}/equipment/{kit}.json",
               {"layers": {"humanoid": layer, "humanoid_leggings": layer, "humanoid_baby": layer}})
@@ -272,6 +284,8 @@ def recipes(f):
         for tool, pattern in TOOLS.items():
             f.shaped(f"{kit}_{tool}", "combat" if tool == "sword" else "tools", material, "equipment", pattern,
                      {"#": tag, "/": mc("stick")}, mod(f"{kit}_{tool}"))
+        if f.plain_ingredients:
+            f.shaped(f"{kit}_spear", "combat", material, "equipment", SPEAR, {"#": tag, "/": mc("stick")}, mod(f"{kit}_spear"))
         for piece, pattern in ARMOR.items():
             f.shaped(f"{kit}_{piece}", "combat", material, "equipment", pattern, {"#": tag}, mod(f"{kit}_{piece}"))
 
@@ -421,6 +435,8 @@ def tags(layer, plural):
         items(mod(f"{kit}_materials"), mod(item))
     for tool in TOOLS:
         items(f"minecraft:{tool}s", *(mod(f"{kit}_{tool}") for kit in SETS))
+    if layer == "mc/26":
+        items("minecraft:spears", *(mod(f"{kit}_spear") for kit in SETS))
     if not plural:
         for slot, piece in (("head", "helmet"), ("chest", "chestplate"), ("leg", "leggings"), ("foot", "boots")):
             items(f"minecraft:{slot}_armor", *(mod(f"{kit}_{piece}") for kit in SETS))

@@ -25,6 +25,17 @@ public final class Logbook {
         return nearest;
     }
 
+    /** Adds everything from an older logbook of the same world. Where both know a fog bank, the one from here stays. */
+    public void join(Logbook older) {
+        older.voyages.forEach((player, voyage) -> {
+            Voyage own = of(player);
+            if (own.bank == null) {
+                own.bank = voyage.bank;
+            }
+            own.chart.join(voyage.chart);
+        });
+    }
+
     public Map<String, String> save() {
         Map<String, String> values = new LinkedHashMap<>();
         voyages.forEach((player, voyage) -> {

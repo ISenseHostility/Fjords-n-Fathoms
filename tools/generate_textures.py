@@ -404,6 +404,44 @@ PICKAXES = {
         "..oo............",
     ],
 }
+SPEARS = {
+    "hornsilver": [
+        ".............ooo",
+        "...........oohho",
+        "..........ohhhlo",
+        ".........ohhhlmo",
+        ".........ohhllo.",
+        "........ohhllmo.",
+        "........ohllmo..",
+        ".......oahlmo...",
+        "......oSaaoo....",
+        ".....oSsobo.....",
+        "....oSso.oo.....",
+        "...oSso.........",
+        "..oSso..........",
+        ".oSso...........",
+        "obao............",
+        "ooo.............",
+    ],
+    "fathomite": [
+        ".............ooo",
+        "...........oohho",
+        "..........ohhhlo",
+        "......oo.ohhhlmo",
+        ".....ohlohhhlmo.",
+        ".....olhhhhlmo..",
+        "......olhhllmoo.",
+        ".......olllmmmlo",
+        "......oSaloodmo.",
+        ".....oSso..ooo..",
+        "....oSso........",
+        "...oSso.........",
+        "..oSso..........",
+        ".oSso...........",
+        "oaao............",
+        "ooo.............",
+    ],
+}
 TOOLS = {
     "axe": [
         "................",
@@ -560,6 +598,27 @@ def gear():
     for kit, palette in (("hornsilver", SILVER), ("fathomite", DEEP)):
         for name, rows in dict(sword=SWORDS[kit], pickaxe=PICKAXES[kit], helmet=HELMETS[kit], **TOOLS, **ARMOR).items():
             save_item(draw(rows, palette), f"{kit}_{name}")
+        save_item(draw(SPEARS[kit], palette), f"{kit}_spear")
+        save_item(draw(held_spear(SPEARS[kit]), palette), f"{kit}_spear_in_hand")
+
+
+def held_spear(rows):
+    """The long spear in someone's hand: the one from the inventory the other way around, with a longer shaft."""
+    head = 9
+    long = [row[::-1] + "." * 16 for row in rows[:head]]
+    for y in range(head, 32):
+        row = ["."] * 32
+        # A grip in the middle, and metal at the end.
+        light, dark = "ab" if 17 <= y < 23 and y % 2 else "lm" if y > 28 else "Ss"
+        for x, char in zip(range(y - 2, y + 2), ("o", dark, light, "o")):
+            if x < 32:
+                row[x] = char
+        long.append("".join(row))
+    # What the head has on both sides of the shaft.
+    for y in range(head, 11):
+        extra = rows[y][::-1]
+        long[y] = "".join(new if old == "." else old for old, new in zip(long[y], extra + "." * 16))
+    return long
 
 
 def worn_armor(kit, palette):

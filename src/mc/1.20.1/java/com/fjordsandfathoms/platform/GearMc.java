@@ -33,6 +33,7 @@ public final class GearMc {
         ToolTier material = new ToolTier(set);
         return switch (kind) {
             case SWORD -> new SwordItem(material, (int) kind.damage(), kind.speed(), properties);
+            case SPEAR -> throw new IllegalArgumentException("There are no spears in 1.20.1");
             case PICKAXE -> new PickaxeItem(material, (int) kind.damage(), kind.speed(), properties) {
             };
             case AXE -> new AxeItem(material, kind.damage(), kind.speed(), properties) {
