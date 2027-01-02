@@ -48,7 +48,7 @@ const badges = [
   ['license-mit', 'license', { name: 'MIT' }],
 ];
 
-const gear = ['sword', 'pickaxe', 'axe', 'shovel', 'hoe', 'helmet', 'chestplate', 'leggings', 'boots'];
+const gear = ['sword', 'spear', 'pickaxe', 'axe', 'shovel', 'hoe', 'helmet', 'chestplate', 'leggings', 'boots'];
 const items = ['antique_map', 'air_bladder', 'raw_hornsilver', 'hornsilver_ingot', 'fathomite',
   ...['hornsilver', 'fathomite'].flatMap((set) => gear.map((piece) => `${set}_${piece}`))];
 const blocks = ['fjordstone', 'fjordstone_bricks', 'fathomstone', 'fathomstone_bricks', 'hornsilver_ore', 'fathomite_ore', 'runestone', 'heather', 'lanternweed'];

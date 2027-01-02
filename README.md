@@ -36,7 +36,7 @@ You don't build a portal. You craft an old map, take a boat out to sea, and sail
 - **🔥 Eight kinds of landmark:** smoke signals, runestones, stranded longships, watchtowers, maelstroms, sunken halls, horns, and the fog bank itself.
 - **⚒️ Two sets of gear:** Hornsilver from the peaks and Fathomite from the depths. Both are as strong as diamond, but last half as long.
 - **💎 A real step in progression:** iron pickaxes no longer mine diamond ore. Pickaxes from the Skerries do.
-- **🌐 Multi-loader:** the same features on Fabric, Forge and NeoForge, for Minecraft 1.20.1, 1.21.1 and 26.x (all **LTS**).
+- **🌐 Multi-loader:** the same on Fabric, Forge and NeoForge, for Minecraft 1.20.1, 1.21.1 and 26.x (all **LTS**).
 
 <a name="getting-there"></a>
 <img src="branding/headers/getting-there.gif" alt="Getting there" width="100%">
@@ -84,6 +84,8 @@ Everyone has a map of their own, and it belongs to you, not to the item. Lose th
 
 Both sets have a sword, tools and armor with the damage, speed and protection of diamond, but **half its durability**. Neither can be upgraded to netherite, so diamond gear is still worth making.
 
+On Minecraft 26.x, both sets have a **spear** too. It stabs and charges like one of diamond, and takes Lunge and every other enchantment for spears.
+
 | | Set | Where it's from | Each piece of armor | All four pieces |
 | :---: | --- | --- | --- | --- |
 | <img src="branding/items/hornsilver_chestplate.png" alt="" width="32" height="32"> | **Hornsilver** | Ore in the horns, above y = 100. Mine it with iron and smelt it. | Takes 15% off fall damage | Jump at a wall and climb it, bare rock and all |
@@ -109,6 +111,7 @@ Diamonds from chests and diamond gear from villagers work as before. There are n
 | <img src="branding/items/air_bladder.png" alt="" width="32" height="32"> | **Air Bladder** | A Glass Bottle in the middle, Leather on both sides and below, String above |
 | <img src="branding/items/hornsilver_ingot.png" alt="" width="32" height="32"> | **Hornsilver Ingot** | Smelt or blast Raw Hornsilver |
 | <img src="branding/items/hornsilver_pickaxe.png" alt="" width="32" height="32"> <img src="branding/items/fathomite_pickaxe.png" alt="" width="32" height="32"> | **Tools and armor** | Hornsilver Ingots or Fathomite, in the same shapes as every other material |
+| <img src="branding/items/hornsilver_spear.png" alt="" width="32" height="32"> <img src="branding/items/fathomite_spear.png" alt="" width="32" height="32"> | **Spears** (26.x only) | A Hornsilver Ingot or Fathomite and 2 Sticks, in a diagonal line |
 | <img src="branding/items/fjordstone_bricks.png" alt="" width="32" height="32"> <img src="branding/items/fathomstone_bricks.png" alt="" width="32" height="32"> | **Fjordstone and Fathomstone Bricks** | 4 stones in a square. Stairs, slabs and walls too, also in the stonecutter |
 
 Fjordstone and Fathomstone also work in place of cobblestone for stone tools and furnaces. The recipe book in the game shows every shape.
@@ -150,7 +153,7 @@ For multiplayer, install it on the server and on every client, and keep them all
 <a name="supported-versions"></a>
 <img src="branding/headers/supported-versions.gif" alt="Supported versions" width="100%">
 
-Minecraft 1.20.1, 1.21.1 and 26.x are long-term support (**LTS**) versions. They all have the same features, and all get new ones and bug fixes together.
+Minecraft 1.20.1, 1.21.1 and 26.x are long-term support (**LTS**) versions. They all get new features and bug fixes together. The only difference is the spears, which the base game itself only has on 26.x.
 
 | Minecraft | Fabric | Forge | NeoForge | Support |
 | --- | :---: | :---: | :---: | --- |
@@ -176,6 +179,9 @@ Found a mod that doesn't get along? Please [open an issue](https://github.com/IS
 
 **Can I add it to an existing world?**<br>
 Yes. The Skerries are a dimension of their own, and nothing in your Overworld changes, except that diamond ore now needs a better pickaxe.
+
+**Can I move my world to a newer Minecraft?**<br>
+Yes, from 1.20.1 to 1.21.1, and from either of them to 26.x. Your atlas, your fog bank, your gear and everything in the Skerries come along. Make a backup first, as always. If your atlas was empty after moving to 26.x with version 0.1.0, update the mod and it's back.
 
 **The map finds no open sea. What now?**<br>
 It needs a wide stretch of ocean for the fog bank. Walk or sail closer to one and use it again.

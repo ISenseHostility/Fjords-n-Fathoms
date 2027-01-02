@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.2.0
+
+Update the server and all players together.
+
+### Added
+
+- Hornsilver Spear and Fathomite Spear, on Minecraft 26.x. They stab and charge like a diamond spear, last half as long, and take the same enchantments
+
+### Fixed
+
+- Worlds that move from Minecraft 1.20.1 or 1.21.1 to 26.x keep everyone's atlas and fog bank. If yours has already moved and the atlas was empty, this brings it back, together with everything you've found since
+
 ## 0.1.0
 
 The first version.
